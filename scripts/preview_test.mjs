@@ -9,6 +9,7 @@ try {
  for(const viewport of [{width:320,height:568},{width:375,height:548},{width:390,height:664},{width:430,height:740},{width:844,height:390}]){
   const page=await browser.newPage({viewport}); const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/config.json',r=>r.fulfill({json:{confidence:.25,classes:[]}}));
+  await page.route('**/models/manifest.json',r=>r.fulfill({status:404,body:'Not found'}));
   await page.goto('http://127.0.0.1:8012/site/');
   assert.equal(await page.title(),'Sole-Mate · Footwear scanner');
   assert(await page.locator('#placeholder').isVisible());

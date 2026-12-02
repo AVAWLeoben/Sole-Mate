@@ -43,6 +43,7 @@ jobs:
         run: |
           node --check web/app.js
           node scripts/capture_state_test.mjs
+          python scripts/test_model_config.py
           python -m py_compile scripts/export_model.py scripts/classroom_input.py scripts/select_model.py
       - name: Install export tools
         if: steps.model.outputs.trained == 'true'
@@ -56,7 +57,12 @@ jobs:
         run: |
           mkdir -p site/models
           cp -a web/. site/
-          if [ -f build/models/manifest.json ]; then cp build/models/* site/models/; fi
+          if [ "${{ steps.model.outputs.trained }}" = "true" ]; then
+            cp build/models/* site/models/
+            cp build/config.json site/config.json
+          else
+            python -c 'import json; from pathlib import Path; p=Path("site/config.json"); c=json.loads(p.read_text()); c["classes"]=[]; p.write_text(json.dumps(c,indent=2))'
+          fi
           touch site/.nojekyll
       - name: Install browser tests
         run: |
