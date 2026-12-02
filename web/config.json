@@ -1,0 +1,41 @@
+{
+  "confidence": 0.25,
+  "classes": [
+    {
+      "prompt": "Papier",
+      "de": "Papier",
+      "en": "Paper",
+      "bin": "paper"
+    },
+    {
+      "prompt": "Leichtverpackung",
+      "de": "Leichtverpackung",
+      "en": "Lightweight packaging",
+      "bin": "yellow"
+    },
+    {
+      "prompt": "Buntglas",
+      "de": "Buntglas",
+      "en": "Coloured glass",
+      "bin": "colored"
+    },
+    {
+      "prompt": "Weißglas",
+      "de": "Weißglas",
+      "en": "Clear glass",
+      "bin": "clear"
+    },
+    {
+      "prompt": "Biotonne",
+      "de": "Biotonne",
+      "en": "Organic waste",
+      "bin": "bio"
+    },
+    {
+      "prompt": "Restmüll",
+      "de": "Restmüll",
+      "en": "Residual waste",
+      "bin": "residual"
+    }
+  ]
+}
