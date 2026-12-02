@@ -35,7 +35,7 @@ for(const boxes of [
 ]){
  scope.testBoxes=boxes;await el('classify').onclick();assert.equal(el('name').textContent,'Papier');el('continue').onclick();
 }
-scope.testBoxes=[];await el('classify').onclick();assert.equal(el('name').textContent,'Kein eindeutiger Gegenstand erkannt');
+scope.testBoxes=[];await el('classify').onclick();assert.equal(el('name').textContent,'Kein eindeutiger Schuh erkannt');
 console.log('PASS: actual browser wait predicate, highest confidence regardless of area/position/overlap, empty detections');
 // A selected photo remains on the same element throughout the capture cycle.
 el('continue').onclick();

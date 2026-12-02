@@ -1,29 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 const $=id=>document.getElementById(id);
 const words={
- de:{eyebrow:'WENIGER RÄTSELN. BESSER TRENNEN.',heading:'Zeig uns, was du entsorgen möchtest.',intro:'Ein Gegenstand. Deine Rückkamera. Eine erste Orientierung.',privacy:'● Bleibt auf deinem Gerät',start:'Rückkamera starten',stop:'Kamera stoppen',chooseText:'Foto wählen',resultTitle:'DEINE SORTIERHILFE',ready:'Bereit, wenn du es bist.',search:'Gegenstand ins Bild halten',steady:'Kurz ruhig halten …',uncertain:'Noch nicht eindeutig',loading:'Erkennung wird vorbereitet. Der erste Download kann etwas dauern …',active:'Erkennung läuft lokal auf deinem Gerät.',stopped:'Kamera gestoppt.',cameraError:'Rückkamera nicht verfügbar. Kamerazugriff in Safari erlauben oder ein Foto auswählen.',modelError:'Erkennung konnte nicht geladen werden. Bitte erneut versuchen.',imageError:'Foto konnte nicht geöffnet werden.',inferError:'Erkennung unterbrochen. Bitte neu starten.',generic:'Objekt erkannt. Dieses Testmodell bestimmt noch keine passende Sammlung.',trained:'Experimentelle Erkennung. Empfehlung und Ausnahmen bitte prüfen.',standin:'Testmodus: allgemeines YOLO-Modell. Objekterkennung ohne Entsorgungsempfehlung.',footer:'Prototyp für Österreich. Bilder werden nicht hochgeladen oder gesammelt. Unsichere Ergebnisse sind keine Entsorgungsempfehlung.',rules:'Offizielle Informationen zur Mülltrennung ↗'},
- en:{eyebrow:'LESS GUESSING. BETTER SORTING.',heading:'Show us what you want to throw away.',intro:'One item. Your rear camera. A little guidance.',privacy:'● Stays on your device',start:'Start rear camera',stop:'Stop camera',chooseText:'Choose photo',resultTitle:'YOUR SORTING GUIDE',ready:'Ready when you are.',search:'Hold one item in view',steady:'Hold still for a moment …',uncertain:'Not clear yet',loading:'Preparing recognition. The first download may take a while …',active:'Recognition is running locally on your device.',stopped:'Camera stopped.',cameraError:'Rear camera unavailable. Allow camera access in Safari or choose a photo.',modelError:'Could not load recognition. Please try again.',imageError:'Could not open this photo.',inferError:'Recognition interrupted. Please restart.',generic:'Object detected. This test model does not determine its collection stream yet.',trained:'Experimental recognition. Check the suggestion and exceptions.',standin:'Test mode: general YOLO model. Object recognition without disposal advice.',footer:'Prototype for Austria. Images are not uploaded or collected. Uncertain results are not disposal advice.',rules:'Official waste-sorting information ↗'}
+ de:{eyebrow:'SCHUHE ERKENNEN · KREISLÄUFE SCHLIESSEN',heading:'Ein Schuh. Eine neue Chance.',intro:'Schuh fotografieren und Materialklasse erkennen.',privacy:'Lokal auf deinem Gerät',start:'Kamera starten',stop:'Stopp',chooseText:'Foto wählen',resultTitle:'SCHUH-ANALYSE',ready:'Bereit zum Scannen',search:'Schuh ausrichten',steady:'Schuh erkannt',uncertain:'Noch nicht eindeutig',loading:'Modell wird vorbereitet …',active:'Erkennung läuft lokal.',stopped:'Kamera gestoppt.',cameraError:'Rückkamera nicht verfügbar. Kamerazugriff erlauben oder Foto wählen.',modelError:'Modell konnte nicht geladen werden. Erneut versuchen.',noModel:'Vorschau · Noch kein Schuhmodell installiert.',imageError:'Foto konnte nicht geöffnet werden.',inferError:'Auswertung unterbrochen.',generic:'Keine verifizierte Recyclingempfehlung verfügbar.',trained:'Experimentelle Erkennung.',footer:'Sole-Mate ist ein Forschungsprototyp für Schuhsortierung. Bilder werden nicht hochgeladen. Die Modellklasse allein ist keine verifizierte Recyclingempfehlung.',rules:'Informationen zur Abfalltrennung ↗'},
+ en:{eyebrow:'RECOGNISE FOOTWEAR · CLOSE THE LOOP',heading:'One shoe. A second chance.',intro:'Capture a shoe and identify its model class.',privacy:'On-device processing',start:'Start rear camera',stop:'Stop',chooseText:'Choose photo',resultTitle:'SHOE ANALYSIS',ready:'Ready to scan',search:'Frame your shoe',steady:'Shoe detected',uncertain:'Not clear yet',loading:'Preparing model …',active:'Recognition runs locally.',stopped:'Camera stopped.',cameraError:'Rear camera unavailable. Allow camera access or choose a photo.',modelError:'Could not load model. Please retry.',noModel:'Preview · No shoe model installed yet.',imageError:'Could not open photo.',inferError:'Analysis interrupted.',generic:'No verified recycling recommendation available.',trained:'Experimental recognition.',footer:'Sole-Mate is a research prototype for footwear sorting. Images are not uploaded. A model class alone is not a verified recycling recommendation.',rules:'Waste sorting information ↗'}
 };
-const bins={
- residual:{de:['Restmüll','Nur nicht verwertbarer Haushaltsabfall. Keine Batterien, Elektrogeräte oder Problemstoffe.'],en:['Residual waste','Non-recyclable household waste only. No batteries, electronics or hazardous waste.']},
- yellow:{de:['Gelbe Tonne / Gelber Sack','Nur restentleerte Verpackungen. Bei Getränkeflaschen und -dosen zuerst Pfand prüfen.'],en:['Yellow bin / yellow bag','Emptied packaging only. Check beverage bottles and cans for a deposit first.']},
- deposit:{de:['Zuerst Pfand prüfen','Mit österreichischem Pfandzeichen: leer und unzerdrückt zurückgeben. Ohne Zeichen: Verpackungssammlung prüfen.'],en:['Check the deposit first','With the Austrian deposit mark: return empty and uncrushed. Otherwise check packaging collection rules.']},
- clear:{de:['Weißglas – sofern kein Mehrweg','Nur restentleerte, farblose Glasverpackungen. Mehrwegflaschen zurückgeben. Keine Trinkgläser.'],en:['Clear glass – unless returnable','Emptied, colourless glass packaging only. Return reusable bottles. No drinking glasses.']},
- colored:{de:['Buntglas – sofern kein Mehrweg','Nur restentleerte, farbige Glasverpackungen. Mehrwegflaschen zurückgeben. Keine Trinkgläser.'],en:['Coloured glass – unless returnable','Emptied, coloured glass packaging only. Return reusable bottles. No drinking glasses.']},
- paper:{de:['Altpapier – wenn geeignet','Sauberes Papier und Karton. Beschichtete Verpackungen, Getränkekartons und verschmutztes Papier gesondert prüfen.'],en:['Paper collection – if suitable','Clean paper and cardboard. Check coated packaging, beverage cartons and soiled paper separately.']},
- bio:{de:['Biotonne – örtliche Regeln prüfen','Unverpackte Obst-, Gemüse- und Pflanzenreste. Andere Speisereste werden nicht überall angenommen.'],en:['Organic waste – check local rules','Unpackaged fruit, vegetable and plant scraps. Other food leftovers are not accepted everywhere.']},
- special:{de:['Getrennte Rückgabe / Sammelstelle','Batterien und Elektrogeräte getrennt abgeben. Nicht in Restmüll, Biotonne oder Verpackungssammlung.'],en:['Separate return / collection point','Return batteries and electronics separately. Keep out of residual, organic and packaging bins.']}
-};
-const common={bottle:'Flasche',person:'Person',cup:'Becher / Tasse',bowl:'Schüssel',banana:'Banane',apple:'Apfel',orange:'Orange',chair:'Stuhl',book:'Buch','cell phone':'Mobiltelefon'};
-let lang='de';try{lang=localStorage.getItem('waste-lang')||'de';}catch{}if(!words[lang])lang='de';
+let lang='de';try{lang=localStorage.getItem('sole-mate-lang')||'de';}catch{}if(!words[lang])lang='de';
 let config,manifest,model,loading,stream,source,mode,photoURL,busy=false,epoch=0,previous=null,count=0,last=0;
 let phase='idle',resultSize=null;
 let state='ready',status='',error='',item=null;const diagnostics={};
 // Mobile scanning behaviour
-Object.assign(words.de,{modelLoading:'Modell lädt …',retryModel:'Modell erneut laden',classify:'CLASSIFY',continue:'Weiter',processing:'Bild wird ausgewertet …',captureReady:'Gegenstand ausrichten und CLASSIFY drücken.',finished:'Auswertung abgeschlossen.',noItem:'Kein eindeutiger Gegenstand erkannt',inferError:'Auswertung fehlgeschlagen. Weiter drücken und erneut versuchen.'});
-Object.assign(words.en,{modelLoading:'Loading model …',retryModel:'Retry model loading',classify:'CLASSIFY',continue:'Continue',processing:'Classifying captured image …',captureReady:'Frame one item, then press CLASSIFY.',finished:'Analysis complete.',noItem:'No clear object detected',inferError:'Analysis failed. Press Continue and try again.'});
+Object.assign(words.de,{modelLoading:'Modell lädt …',retryModel:'Modell erneut laden',classify:'CLASSIFY',continue:'Weiter',processing:'Bild wird ausgewertet …',captureReady:'Schuh ausrichten und CLASSIFY drücken.',finished:'Auswertung abgeschlossen.',noItem:'Kein eindeutiger Schuh erkannt',inferError:'Auswertung fehlgeschlagen. Weiter drücken und erneut versuchen.'});
+Object.assign(words.en,{modelLoading:'Loading model …',retryModel:'Retry model loading',classify:'CLASSIFY',continue:'Continue',processing:'Classifying captured image …',captureReady:'Frame one shoe, then press CLASSIFY.',finished:'Analysis complete.',noItem:'No clear shoe detected',inferError:'Analysis failed. Press Continue and try again.'});
 // Build identification start
-const APP_BUILD={"version": "0.7.3", "build": "35.1-8d53451", "builtAt": "2026-11-02 13:52 UTC"};
+const APP_BUILD={"version":"0.1.0","build":"source","builtAt":"Local source"};
 function renderVersion(){
  const size=manifest?.inputSize;
  const modelInfo=size ? `${manifest.architecture || "YOLO detector"} · ${manifest.model} · ${size}×${size}${manifest.end2end ? " · End-to-end" : ""}` : (lang==='de'?'Modell noch nicht geladen':'Model not loaded yet');
@@ -37,7 +26,7 @@ function render(){
  fitPreview();
  $('classify').hidden=!source||phase==='result'||phase==='error';
  $('classify').disabled=busy||!source||(!model&&status!=='modelError');
- $('classify').textContent=words[lang][phase==='processing'?'processing':!model?(status==='modelError'?'retryModel':'modelLoading'):'classify'];
+ $('classify').textContent=words[lang][phase==='processing'?'processing':!model?(status==='noModel'?'noModel':status==='modelError'?'retryModel':'modelLoading'):'classify'];
  $('continue').hidden=phase!=='result'&&phase!=='error';
  $('continue').textContent=words[lang].continue;
  $('reticle').hidden=!source||phase!=='preview';
@@ -55,15 +44,7 @@ function render(){
  for(const id of ['eyebrow','heading','intro','privacy','start','stop','chooseText','resultTitle','footer','rules'])$(id).textContent=words[lang][id];
  $('language').textContent=lang==='de'?'EN':'DE';$('status').textContent=words[lang][status]||'';$('status').classList.toggle('error',!!error);
  $('destination').textContent='';$('advice').textContent='';$('name').textContent=words[lang][state]||'';
- if(item){const c=manifest.mode==='trained'?config.classes[item.cls]:null;const name=item.name||String(item.cls);$('name').textContent=c?.[lang]||(lang==='de'?common[name]:null)||name;if(c&&bins[c.bin]){[$('destination').textContent,$('advice').textContent]=bins[c.bin][lang];}else $('advice').textContent=words[lang].generic;}
- if(item && manifest.mode==='trained'){
-  const prompt=config.classes[item.cls]?.prompt||'';
-  if(/bottle/i.test(prompt)){
-   $('name').textContent=lang==='de'?'Flasche – Material unklar':'Bottle – material uncertain';
-   $('destination').textContent='';
-   $('advice').textContent=lang==='de'?'Kunststoff oder Glas? Bitte am Gegenstand prüfen.':'Plastic or glass? Please check the item.';
-  }
- }
+ if(item){const c=config.classes[item.cls];$('name').textContent=c?.[lang]||item.name||String(item.cls);$('destination').textContent=c?.destination?.[lang]||'';$('advice').textContent=c?.advice?.[lang]||words[lang].generic;}
  $('notice').textContent=manifest?words[lang][manifest.mode]:'';$('diagnostics').textContent=JSON.stringify({...diagnostics,backend:model?.device,error:error||undefined},null,2);
 }
 function setStatus(key,e=''){status=key;error=e;render();}
@@ -127,7 +108,9 @@ async function ensureModel(){
  if(model)return model;if(loading)return loading;
  loading=(async()=>{
   setStatus('loading');
-  [config,manifest]=await Promise.all([json('./config.json'),json('./models/manifest.json')]);
+  config=await json('./config.json');
+  if(!config.classes.length)throw Error('NO_SHOE_MODEL');
+  manifest=await json('./models/manifest.json');
   if(manifest.pipeline!=='classroom'||manifest.mode!=='trained'||typeof manifest.model!=='string'||!manifest.model.endsWith('.pt'))throw Error('Expected the trained YOLO classroom-compatible export');
   if(JSON.stringify(manifest.prompts)!==JSON.stringify(config.classes.map(c=>c.prompt)))throw Error('Model vocabulary mismatch');
   Object.assign(diagnostics,{end2end:manifest.end2end,model:manifest.model,mode:manifest.mode,inputSize:manifest.inputSize,loaderVersion:'0.0.55',gpuVerification:'pending'});render();
@@ -238,7 +221,7 @@ async function preparePreview(token=epoch){
   await ensureModel();
   if(token===epoch&&source&&phase==='preview')setStatus('captureReady');
  }catch(e){
-  if(token===epoch&&source&&phase==='preview')setStatus('modelError',String(e.message||e));
+  if(token===epoch&&source&&phase==='preview')setStatus(e.message==='NO_SHOE_MODEL'?'noModel':'modelError',String(e.message||e));
  }
 }
 function stop(){epoch++;phase='idle';resultSize=null;$('capture').hidden=true;stream?.getTracks().forEach(t=>t.stop());stream=null;source=null;mode=null;$('video').srcObject=null;$('video').hidden=true;$('photo').hidden=true;$('placeholder').hidden=false;$('stop').hidden=true;$('start').hidden=false;reset();state='ready';setStatus('stopped');}
@@ -260,8 +243,8 @@ $('image').onchange=async()=>{
  catch(e){setStatus('imageError',e.message);return;}
  if(token===epoch)void preparePreview(token);$('image').value='';
 };
-$('language').onclick=()=>{lang=lang==='de'?'en':'de';try{localStorage.setItem('waste-lang',lang);}catch{}render();};
-function draw(b,w,h){const c=$('overlay'),r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);if(!b)return;const ctx=c.getContext('2d');ctx.scale(d,d);const {width:displayWidth,left:dx,top:dy}=previewRect(w,h,r.width,r.height),s=displayWidth/w;ctx.lineWidth=3;ctx.strokeStyle=({paper:'#ff0000',yellow:'#ffff00',colored:'#008000',clear:'#ffffff',bio:'#a52a2a',residual:'#000000'}[config.classes[b.cls]?.bin] || '#808080');ctx.strokeRect(dx+b.x1*s,dy+b.y1*s,(b.x2-b.x1)*s,(b.y2-b.y1)*s);}
+$('language').onclick=()=>{lang=lang==='de'?'en':'de';try{localStorage.setItem('sole-mate-lang',lang);}catch{}render();};
+function draw(b,w,h){const c=$('overlay'),r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);if(!b)return;const ctx=c.getContext('2d');ctx.scale(d,d);const {width:displayWidth,left:dx,top:dy}=previewRect(w,h,r.width,r.height),s=displayWidth/w;ctx.lineWidth=3;ctx.strokeStyle='#d9ff57';ctx.strokeRect(dx+b.x1*s,dy+b.y1*s,(b.x2-b.x1)*s,(b.y2-b.y1)*s);}
 // One immutable full-frame snapshot per explicit user action. No inference loop.
 $('classify').onclick=async()=>{
  if(busy||!source||phase!=='preview')return;
@@ -345,6 +328,6 @@ $('backendToggle').onclick=async()=>{
  if(reference&&reference!==old)try{reference.free();}catch{}
  render();
  try{await ensureModel();if(token===epoch)setStatus(phase==='result'?'finished':'captureReady');}
- catch(e){if(token===epoch)setStatus('modelError',String(e.message||e));}
+ catch(e){if(token===epoch)setStatus(e.message==='NO_SHOE_MODEL'?'noModel':'modelError',String(e.message||e));}
  finally{busy=false;render();}
 };

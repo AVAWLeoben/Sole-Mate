@@ -8,3 +8,10 @@
 # Ignore the Data folder
 Data/
 combined_split_lists/
+# Local deployment and test outputs
+/site/
+/build/
+/model-work/
+/node_modules/
+__pycache__/
+/capture-*.png

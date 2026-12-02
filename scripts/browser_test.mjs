@@ -23,9 +23,9 @@ try{
    await layoutPage.evaluate(({language,active})=>{
     document.documentElement.lang=language;document.body.classList.toggle('scanning',active);
     document.querySelector('#start').hidden=active;document.querySelector('#stop').hidden=!active;
-    document.querySelector('#name').textContent=language==='de'?'Kunststoff-Getränkeverpackung':'Plastic beverage packaging';
-    document.querySelector('#destination').textContent=language==='de'?'Gelbe Tonne / Gelber Sack':'Yellow bin / yellow bag';
-    document.querySelector('#advice').textContent=language==='de'?'Nur restentleerte Verpackungen. Bei Getränkeflaschen und -dosen zuerst Pfand prüfen.':'Emptied packaging only. Check beverage bottles and cans for a deposit first.';
+    document.querySelector('#name').textContent=language==='de'?'Leder-Textil-Verbundschuh':'Leather and textile composite shoe';
+    document.querySelector('#destination').textContent=language==='de'?'Materialprüfung':'Material inspection';
+    document.querySelector('#advice').textContent=language==='de'?'Materialzusammensetzung und lokale Annahmeregeln prüfen.':'Check material composition and local acceptance rules.';
     document.querySelector('#status').textContent=language==='de'?'Erkennung wird vorbereitet. Der erste Download kann etwas dauern …':'Preparing recognition. The first download may take a while …';
    },{language,active});
    const bounds=await layoutPage.evaluate(()=>({width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,rects:['camera','name','advice','versionDisclaimer','status',document.querySelector('#start').hidden?'stop':'start'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return {id,top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height};})}));
@@ -37,7 +37,7 @@ try{
    const ids=['camera','name','destination','advice','start','stop','status','versionDisclaimer'];
    const geometry=()=>ids.map(id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.x,r.y,r.width,r.height];});
    const results=[];
-   for(const text of ['', 'Papier', 'Möglicherweise: Leichtverpackung', 'Possible: lightweight packaging with a long description']){
+   for(const text of ['', 'Sneaker', 'Möglicherweise: Textilschuh', 'Possible: footwear with a long description']){
     for(const id of ['name','destination','advice','status'])document.getElementById(id).textContent=text;
     results.push(geometry());
    }
