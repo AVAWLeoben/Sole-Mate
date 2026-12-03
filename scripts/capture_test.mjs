@@ -33,10 +33,11 @@ try{
   assert.equal(await page.evaluate(()=>window.inputType),'CANVAS');
   assert.deepEqual(await page.evaluate(()=>window.inputSize),[640,640]);
   assert.equal(await page.evaluate(()=>window.inputIsPreview),true);
+  assert.deepEqual(await page.evaluate(()=>window.inputPixels),[114,114,114,255]);
   assert.deepEqual(await page.evaluate(()=>window.inputPixels),await page.locator("#capture").evaluate(c=>Array.from(c.getContext("2d").getImageData(0,0,1,1).data)));
   assert(await page.locator('#capture').isVisible());
   assert.equal(await page.locator('#video').evaluate(e=>e.hidden),false);
-  assert.equal(await page.locator('#name').textContent(),'Sneaker');
+  assert.equal(await page.locator('#name').textContent(),'Sneaker · 90%');
   await page.waitForTimeout(200);assert.equal(await page.evaluate(()=>window.calls),n);
   if(n===1)await page.screenshot({path:`capture-${viewport.width}.png`});
   await page.locator('#continue').click();assert(await page.locator('#capture').isVisible());

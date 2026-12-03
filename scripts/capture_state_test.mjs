@@ -2,7 +2,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const elements=new Map();
-const draws=[];const ctx2d={clearRect(){},drawImage(...args){draws.push(args)},scale(){},strokeRect(){}};
+const draws=[],fills=[];const ctx2d={fillRect(...args){fills.push([this.fillStyle,...args])},clearRect(){},drawImage(...args){draws.push(args)},scale(){},strokeRect(){}};
 function el(id){if(!elements.has(id))elements.set(id,{hidden:false,disabled:false,style:{},addEventListener(){},textContent:'',width:480,height:640,videoWidth:480,videoHeight:640,naturalWidth:480,naturalHeight:640,classList:{toggle(){}},setAttribute(){},getContext:()=>ctx2d,getBoundingClientRect:()=>({width:390,height:420})});return elements.get(id);}
 const scope=vm.createContext({document:{getElementById:el,body:{dataset:{},classList:{toggle(){}}},documentElement:{},addEventListener(){},hidden:false},window:{addEventListener(){}},localStorage:{getItem(){},setItem(){}},requestAnimationFrame:fn=>{if(fn.name!=="tick")setImmediate(fn)},performance,devicePixelRatio:1,URL,console});
 vm.runInContext(readFileSync('web/app.js','utf8'),scope);
@@ -11,16 +11,22 @@ assert.equal(scope.calls,0);
 assert.equal(el("reticle").hidden,false);
 assert.equal(el("reticle").style.width,`${390*.86}px`);
 assert.equal(el("reticle").style.height,`${390*.8}px`);
-assert.deepEqual(draws.at(-1).slice(1),[0,80,480,480,0,0,640,640]);
+assert.deepEqual(draws.at(-1).slice(1),[0,0,480,640,80,0,480,640]);
+assert.deepEqual(fills.at(-1),['rgb(114,114,114)',0,0,640,640]);
+for(const [w,h,expected] of [[4000,3000,[0,0,4000,3000,0,80,640,480]],[576,1024,[0,0,576,1024,140,0,360,640]],[640,640,[0,0,640,640,0,0,640,640]],[640,479,[0,0,640,479,0,80,640,479]]]){
+ el('video').videoWidth=w;el('video').videoHeight=h;vm.runInContext('updateModelInput()',scope);assert.deepEqual(draws.at(-1).slice(1),expected);
+}
+el('video').videoWidth=480;el('video').videoHeight=640;vm.runInContext('updateModelInput()',scope);
+console.log('PASS: letterbox geometry and padding fill');
 for(let n=1;n<=3;n++){
  const beforeDraw=draws.length;const promise=el('classify').onclick();await el('classify').onclick();await promise;
- assert.equal(draws.length,beforeDraw,'Classification must not redraw the input');assert.equal(scope.calls,n,'Double click must not start a second inference');assert.equal(el('name').textContent,'Papier');
+ assert.equal(draws.length,beforeDraw,'Classification must not redraw the input');assert.equal(scope.calls,n,'Double click must not start a second inference');assert.match(el('name').textContent,/^Papier · \d+%$/);
  assert.equal(el('continue').hidden,false);assert.equal(el('capture').hidden,false);assert.equal(el('reticle').hidden,true);
  assert.equal(el('video').hidden,false,'Live video must stay mounted behind the frozen capture');
  el('continue').onclick();assert.equal(el('reticle').hidden,false);assert.equal(el('capture').hidden,false);assert.equal(el('video').hidden,false);
 }
 scope.fail=true;await el('classify').onclick();assert.equal(el('continue').hidden,false);assert.match(el('diagnostics').textContent,/test error/);
-el('continue').onclick();await el('classify').onclick();assert.equal(scope.calls,5);assert.equal(el('name').textContent,'Papier');
+el('continue').onclick();await el('classify').onclick();assert.equal(scope.calls,5);assert.match(el('name').textContent,/^Papier · \d+%$/);
 el('continue').onclick();const pending=el('classify').onclick();el('stop').onclick();await pending;
 assert.equal(scope.calls,5,'Cancelled capture must not run');assert.equal(el('capture').hidden,true);
 console.log('PASS: repeated capture, duplicate-click guard, frozen results, error recovery, cancellation before inference');
@@ -37,7 +43,7 @@ for(const boxes of [
  [{cls:1,conf:.3,x1:0,y1:0,x2:480,y2:640},{cls:0,conf:.95,x1:5,y1:5,x2:40,y2:60}],
  [{cls:1,conf:.89,x1:10,y1:10,x2:200,y2:300},{cls:0,conf:.92,x1:10,y1:10,x2:200,y2:300}]
 ]){
- scope.testBoxes=boxes;await el('classify').onclick();assert.equal(el('name').textContent,'Papier');el('continue').onclick();
+ scope.testBoxes=boxes;await el('classify').onclick();assert.match(el('name').textContent,/^Papier · \d+%$/);el('continue').onclick();
 }
 scope.testBoxes=[];await el('classify').onclick();assert.equal(el('name').textContent,'Kein eindeutiger Schuh erkannt');
 console.log('PASS: actual browser wait predicate, highest confidence regardless of area/position/overlap, empty detections');

@@ -13,11 +13,17 @@ function updateModelInput(){
  if(!source)return false;
  const w=source.videoWidth||source.naturalWidth,h=source.videoHeight||source.naturalHeight;
  if(!w||!h)return false;
- const c=$('capture'),side=Math.min(w,h),x=(w-side)/2,y=(h-side)/2;
+ const c=$('capture'),scale=INPUT_SIZE/Math.max(w,h);
+ // Python round() uses ties-to-even, including resize dimensions.
+ const round=n=>Math.floor(n)+(n%1>.5||(n%1===.5&&Math.floor(n)%2===1)?1:0);
+ const width=Math.max(1,round(w*scale)),height=Math.max(1,round(h*scale));
+ const x=Math.floor((INPUT_SIZE-width)/2),y=Math.floor((INPUT_SIZE-height)/2);
  if(c.width!==INPUT_SIZE)c.width=INPUT_SIZE;
  if(c.height!==INPUT_SIZE)c.height=INPUT_SIZE;
- const ctx=c.getContext('2d');ctx.drawImage(source,x,y,side,side,0,0,INPUT_SIZE,INPUT_SIZE);
- diagnostics.sourceCrop={x,y,width:side,height:side};
+ const ctx=c.getContext('2d');ctx.fillStyle='rgb(114,114,114)';ctx.fillRect(0,0,INPUT_SIZE,INPUT_SIZE);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';
+ ctx.drawImage(source,0,0,w,h,x,y,width,height);
+ diagnostics.letterbox={sourceWidth:w,sourceHeight:h,width,height,left:x,top:y,right:INPUT_SIZE-width-x,bottom:INPUT_SIZE-height-y};
  diagnostics.captureWidth=c.width;diagnostics.captureHeight=c.height;
  previewReady=true;c.hidden=false;return true;
 }
@@ -35,7 +41,7 @@ let state='ready',status='',error='',item=null;const diagnostics={};
 Object.assign(words.de,{modelLoading:'Modell lädt …',retryModel:'Modell erneut laden',classify:'CLASSIFY',continue:'Weiter',processing:'Bild wird ausgewertet …',captureReady:'Schuh ausrichten und CLASSIFY drücken.',finished:'Auswertung abgeschlossen.',noItem:'Kein eindeutiger Schuh erkannt',inferError:'Auswertung fehlgeschlagen. Weiter drücken und erneut versuchen.'});
 Object.assign(words.en,{modelLoading:'Loading model …',retryModel:'Retry model loading',classify:'CLASSIFY',continue:'Continue',processing:'Classifying captured image …',captureReady:'Frame one shoe, then press CLASSIFY.',finished:'Analysis complete.',noItem:'No clear shoe detected',inferError:'Analysis failed. Press Continue and try again.'});
 // Build identification start
-const APP_BUILD={"version":"0.1.2","build":"source","builtAt":"Local source"};
+const APP_BUILD={"version":"0.1.3","build":"source","builtAt":"Local source"};
 function renderVersion(){
  const size=manifest?.inputSize;
  const modelInfo=size ? `${manifest.architecture || "YOLO detector"} · ${manifest.model} · ${size}×${size}${manifest.end2end ? " · End-to-end" : ""}` : (lang==='de'?'Modell noch nicht geladen':'Model not loaded yet');
@@ -68,7 +74,7 @@ function render(){
  for(const id of ['eyebrow','heading','intro','privacy','start','stop','chooseText','resultTitle','footer','rules'])$(id).textContent=words[lang][id];
  $('language').textContent=lang==='de'?'EN':'DE';$('status').textContent=words[lang][status]||'';$('status').classList.toggle('error',!!error);
  $('destination').textContent='';$('advice').textContent='';$('name').textContent=words[lang][state]||'';
- if(item){const c=config.classes[item.cls];$('name').textContent=c?.[lang]||item.name||String(item.cls);$('destination').textContent=c?.destination?.[lang]||'';$('advice').textContent=c?.advice?.[lang]||words[lang].generic;}
+ if(item){const c=config.classes[item.cls];$('name').textContent=(c?.[lang]||item.name||String(item.cls))+' · '+Math.round(item.conf*100)+'%';$('destination').textContent=c?.destination?.[lang]||'';$('advice').textContent=c?.advice?.[lang]||words[lang].generic;}
  $('notice').textContent=manifest?words[lang][manifest.mode]:'';$('diagnostics').textContent=JSON.stringify({...diagnostics,backend:model?.device,error:error||undefined},null,2);
 }
 function setStatus(key,e=''){status=key;error=e;render();}

@@ -93,7 +93,7 @@ try{
   await new Promise(r=>setTimeout(r,500));
   assert.equal(JSON.parse(await live.locator('#diagnostics').textContent()).completed,first,'Unexpected automatic inference');
   await live.locator('#continue').click();
-  // A portrait input also exercises square cropping and stale-output failures.
+  // A portrait input also exercises square letterboxing and stale-output failures.
   const portrait=await live.evaluate(()=>{const c=document.createElement('canvas');c.width=720;c.height=1280;const g=c.getContext('2d');g.fillStyle='#f5e1be';g.fillRect(0,0,720,1280);g.fillStyle='#903b64';g.fillRect(20,380,670,300);return c.toDataURL().split(',')[1];});
   await live.locator('#image').setInputFiles({name:'portrait-test.png',mimeType:'image/png',buffer:Buffer.from(portrait,'base64')});
   await live.locator('#classify').click();
