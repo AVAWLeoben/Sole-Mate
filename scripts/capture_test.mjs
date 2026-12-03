@@ -20,12 +20,15 @@ try{
  const initial=await page.locator('#capture').boundingBox();
  const frame=await page.locator('#camera').boundingBox();
  assert(Math.abs(initial.height-frame.height)<1 || Math.abs(initial.width-frame.width)<1,'Preview does not fill either frame dimension');
- assert(!(await page.locator('#reticle').isVisible()));
+ assert(await page.locator('#reticle').isVisible(), 'Reticle must be visible during live preview');
  assert(Math.abs(initial.width-initial.height)<1);
  assert.deepEqual(await page.locator('#capture').evaluate(c=>[c.width,c.height]),[640,640]);
  for(let n=1;n<=3;n++){
   await page.locator('#classify').click();
+  await page.waitForFunction(()=>document.body.dataset.phase==='processing');
+  assert(!(await page.locator('#reticle').isVisible()), 'Reticle must be hidden during inference');
   await page.waitForFunction(()=>document.body.dataset.phase==='result');
+  assert(!(await page.locator('#reticle').isVisible()), 'Reticle must be hidden in results');
   assert.equal(await page.evaluate(()=>window.calls),n);
   assert.equal(await page.evaluate(()=>window.inputType),'CANVAS');
   assert.deepEqual(await page.evaluate(()=>window.inputSize),[640,640]);
@@ -37,11 +40,13 @@ try{
   await page.waitForTimeout(200);assert.equal(await page.evaluate(()=>window.calls),n);
   if(n===1)await page.screenshot({path:`capture-${viewport.width}.png`});
   await page.locator('#continue').click();assert(await page.locator('#capture').isVisible());
+  assert(await page.locator('#reticle').isVisible(), 'Reticle must return after Continue');
   const current=await page.locator('#capture').boundingBox();
   assert.deepEqual(current,initial,'Continue changed the displayed video size');
  }
  await page.evaluate(()=>window.failNext=true);await page.locator('#classify').click();
  await page.waitForFunction(()=>document.body.dataset.phase==='error');
+ assert(!(await page.locator('#reticle').isVisible()), 'Reticle must be hidden after inference error');
  await page.locator('#continue').click();await page.locator('#classify').click();
  await page.waitForFunction(()=>document.body.dataset.phase==='result');assert.equal(await page.evaluate(()=>window.calls),5);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
