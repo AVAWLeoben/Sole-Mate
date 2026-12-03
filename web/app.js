@@ -7,12 +7,35 @@ const words={
 let lang='de';try{lang=localStorage.getItem('sole-mate-lang')||'de';}catch{}if(!words[lang])lang='de';
 let config,manifest,model,loading,stream,source,mode,photoURL,busy=false,epoch=0,previous=null,count=0,last=0;
 let phase='idle',resultSize=null;
+const INPUT_SIZE=640;
+let previewGeneration=0,previewReady=false;
+function updateModelInput(){
+ if(!source)return false;
+ const w=source.videoWidth||source.naturalWidth,h=source.videoHeight||source.naturalHeight;
+ if(!w||!h)return false;
+ const c=$('capture'),side=Math.min(w,h),x=(w-side)/2,y=(h-side)/2;
+ if(c.width!==INPUT_SIZE)c.width=INPUT_SIZE;
+ if(c.height!==INPUT_SIZE)c.height=INPUT_SIZE;
+ const ctx=c.getContext('2d');ctx.drawImage(source,x,y,side,side,0,0,INPUT_SIZE,INPUT_SIZE);
+ diagnostics.sourceCrop={x,y,width:side,height:side};
+ diagnostics.captureWidth=c.width;diagnostics.captureHeight=c.height;
+ previewReady=true;c.hidden=false;return true;
+}
+function startModelPreview(){
+ const generation=++previewGeneration;previewReady=false;
+ const tick=()=>{
+  if(generation!==previewGeneration||phase!=='preview'||!source)return;
+  const wasReady=previewReady;updateModelInput();if(!wasReady&&previewReady)render();
+  if(mode==='camera')requestAnimationFrame(tick);
+ };tick();
+}
+
 let state='ready',status='',error='',item=null;const diagnostics={};
 // Mobile scanning behaviour
 Object.assign(words.de,{modelLoading:'Modell lädt …',retryModel:'Modell erneut laden',classify:'CLASSIFY',continue:'Weiter',processing:'Bild wird ausgewertet …',captureReady:'Schuh ausrichten und CLASSIFY drücken.',finished:'Auswertung abgeschlossen.',noItem:'Kein eindeutiger Schuh erkannt',inferError:'Auswertung fehlgeschlagen. Weiter drücken und erneut versuchen.'});
 Object.assign(words.en,{modelLoading:'Loading model …',retryModel:'Retry model loading',classify:'CLASSIFY',continue:'Continue',processing:'Classifying captured image …',captureReady:'Frame one shoe, then press CLASSIFY.',finished:'Analysis complete.',noItem:'No clear shoe detected',inferError:'Analysis failed. Press Continue and try again.'});
 // Build identification start
-const APP_BUILD={"version":"0.1.0","build":"source","builtAt":"Local source"};
+const APP_BUILD={"version":"0.1.2","build":"source","builtAt":"Local source"};
 function renderVersion(){
  const size=manifest?.inputSize;
  const modelInfo=size ? `${manifest.architecture || "YOLO detector"} · ${manifest.model} · ${size}×${size}${manifest.end2end ? " · End-to-end" : ""}` : (lang==='de'?'Modell noch nicht geladen':'Model not loaded yet');
@@ -25,11 +48,12 @@ function render(){
  document.body.dataset.phase=phase;
  fitPreview();
  $('classify').hidden=!source||phase==='result'||phase==='error';
- $('classify').disabled=busy||!source||(!model&&status!=='modelError');
+ $('classify').disabled=busy||!source||!previewReady||(!model&&status!=='modelError');
  $('classify').textContent=words[lang][phase==='processing'?'processing':!model?(status==='noModel'?'noModel':status==='modelError'?'retryModel':'modelLoading'):'classify'];
  $('continue').hidden=phase!=='result'&&phase!=='error';
  $('continue').textContent=words[lang].continue;
- $('reticle').hidden=!source||phase!=='preview';
+ $('reticle').hidden=!source||phase!=='preview'||!previewReady;
+ $('privacy').hidden=!!source;
  $('image').disabled=busy;
  $('choose').classList.toggle('disabled',busy);
  $('start').disabled=busy;
@@ -49,7 +73,7 @@ function render(){
 }
 function setStatus(key,e=''){status=key;error=e;render();}
 function reset(){previous=null;count=0;item=null;state='search';const c=$('overlay');c.getContext('2d').clearRect(0,0,c.width,c.height);render();}
-async function json(path){const r=await fetch(path);if(!r.ok)throw Error(`${path}: HTTP ${r.status}`);return r.json();}
+async function json(path){const r=await fetch(path,{cache:'no-store'});if(!r.ok)throw Error(`${path}: HTTP ${r.status}`);return r.json();}
 
 // Pinned loader 0.0.55 checks full GPU delegation before selecting WebGPU.
 const LITERT_WASM='https://cdn.jsdelivr.net/npm/@litertjs/core@2.5.3/wasm/';
@@ -112,6 +136,7 @@ async function ensureModel(){
   if(!config.classes.length)throw Error('NO_SHOE_MODEL');
   manifest=await json('./models/manifest.json');
   if(manifest.pipeline!=='classroom'||manifest.mode!=='trained'||typeof manifest.model!=='string'||!manifest.model.endsWith('.pt'))throw Error('Expected the trained YOLO classroom-compatible export');
+  if(manifest.inputSize!==INPUT_SIZE)throw Error('Expected 640 × 640 model input');
   if(JSON.stringify(manifest.prompts)!==JSON.stringify(config.classes.map(c=>c.prompt)))throw Error('Model vocabulary mismatch');
   Object.assign(diagnostics,{end2end:manifest.end2end,model:manifest.model,mode:manifest.mode,inputSize:manifest.inputSize,loaderVersion:'0.0.55',gpuVerification:'pending'});render();
   YOLOFactory=(await import('@ultralytics/yolo')).YOLO;
@@ -224,39 +249,37 @@ async function preparePreview(token=epoch){
   if(token===epoch&&source&&phase==='preview')setStatus(e.message==='NO_SHOE_MODEL'?'noModel':'modelError',String(e.message||e));
  }
 }
-function stop(){epoch++;phase='idle';resultSize=null;$('capture').hidden=true;stream?.getTracks().forEach(t=>t.stop());stream=null;source=null;mode=null;$('video').srcObject=null;$('video').hidden=true;$('photo').hidden=true;$('placeholder').hidden=false;$('stop').hidden=true;$('start').hidden=false;reset();state='ready';setStatus('stopped');}
+function stop(){epoch++;previewGeneration++;previewReady=false;phase='idle';resultSize=null;$('capture').hidden=true;stream?.getTracks().forEach(t=>t.stop());stream=null;source=null;mode=null;$('video').srcObject=null;$('video').hidden=true;$('photo').hidden=true;$('placeholder').hidden=false;$('stop').hidden=true;$('start').hidden=false;reset();state='ready';setStatus('stopped');}
 $('stop').onclick=stop;
 $('start').onclick=async()=>{
  stop();const token=epoch;$('start').disabled=true;
  try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera unavailable');
- const next=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{exact:'environment'},width:{ideal:1280},height:{ideal:720}}});
+ const next=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{exact:'environment'},width:{ideal:1920},height:{ideal:1440},aspectRatio:{ideal:4/3}}});
  if(token!==epoch){next.getTracks().forEach(t=>t.stop());return;}
  if(next.getVideoTracks()[0]?.getSettings().facingMode==='user'){next.getTracks().forEach(t=>t.stop());throw Error('Rear camera required');}
  stream=next;$('video').srcObject=next;await $('video').play();if(token!==epoch)return;
  source=$('video');mode='camera';phase='preview';$('video').hidden=false;$('placeholder').hidden=true;$('stop').hidden=false;$('start').hidden=true;
  }catch(e){if(token===epoch){stop();setStatus('cameraError',e.message);}return;}finally{$('start').disabled=false;}
- if(token===epoch)void preparePreview(token);
+ if(token===epoch){startModelPreview();void preparePreview(token);}
 };
 $('image').onchange=async()=>{
  const file=$('image').files[0];if(!file)return;stop();const token=epoch;if(photoURL)URL.revokeObjectURL(photoURL);photoURL=URL.createObjectURL(file);
  try{$('photo').src=photoURL;await $('photo').decode();if(token!==epoch)return;source=$('photo');mode='photo';phase='preview';$('photo').hidden=false;$('placeholder').hidden=true;}
  catch(e){setStatus('imageError',e.message);return;}
- if(token===epoch)void preparePreview(token);$('image').value='';
+ if(token===epoch){startModelPreview();void preparePreview(token);}$('image').value='';
 };
 $('language').onclick=()=>{lang=lang==='de'?'en':'de';try{localStorage.setItem('sole-mate-lang',lang);}catch{}render();};
 function draw(b,w,h){const c=$('overlay'),r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);if(!b)return;const ctx=c.getContext('2d');ctx.scale(d,d);const {width:displayWidth,left:dx,top:dy}=previewRect(w,h,r.width,r.height),s=displayWidth/w;ctx.lineWidth=3;ctx.strokeStyle='#d9ff57';ctx.strokeRect(dx+b.x1*s,dy+b.y1*s,(b.x2-b.x1)*s,(b.y2-b.y1)*s);}
-// One immutable full-frame snapshot per explicit user action. No inference loop.
+// Freeze the already displayed model input. No second capture or inference loop.
 $('classify').onclick=async()=>{
- if(busy||!source||phase!=='preview')return;
+ if(busy||!source||phase!=='preview'||!previewReady)return;
  if(!model){if(status==='modelError')await preparePreview();return;}
- const src=source,token=epoch,w=src.videoWidth||src.naturalWidth,h=src.videoHeight||src.naturalHeight;
- if(!w||!h)return;
+ const token=epoch,w=INPUT_SIZE,h=INPUT_SIZE;
+ previewGeneration++;
  busy=true;phase='processing';item=null;error='';state='processing';status='processing';
  const capture=$('capture');
  try{
-  capture.width=w;capture.height=h;capture.getContext('2d').drawImage(src,0,0,w,h);
-  // Keep an uploaded photo on the same display element in every phase.
-  capture.hidden=mode==='photo';$('video').hidden=mode!=='camera';$('photo').hidden=mode!=='photo';
+  capture.hidden=false;
   diagnostics.captureWidth=w;diagnostics.captureHeight=h;
   diagnostics.requestedBackend=cpuOnly?'cpu':'webgpu';
   draw(null,w,h);render();
@@ -280,26 +303,26 @@ $('classify').onclick=async()=>{
 $('continue').onclick=()=>{
  if(busy)return;
  epoch++;phase=source?'preview':'idle';resultSize=null;error='';
- $('capture').hidden=true;$('video').hidden=mode!=='camera';$('photo').hidden=mode!=='photo';
+ if(source)startModelPreview();else $('capture').hidden=true;
  reset();setStatus(source?'captureReady':'stopped');
 };
 // Explicit media geometry avoids Safari retaining a shrunken video surface after capture.
 function previewRect(width,height,frameWidth,frameHeight){
- const scale=Math.max(frameWidth/width,frameHeight/height);
+ const scale=Math.min(frameWidth/width,frameHeight/height);
  return {width:width*scale,height:height*scale,left:(frameWidth-width*scale)/2,top:(frameHeight-height*scale)/2};
 }
 function fitPreview(){
  if(!source)return;
  const w=source.videoWidth||source.naturalWidth,h=source.videoHeight||source.naturalHeight;
  const frame=$('camera').getBoundingClientRect();if(!w||!h||!frame.width||!frame.height)return;
- const rect=previewRect(w,h,frame.width,frame.height);
- for(const id of ['video','photo','capture']){
+ const rect=previewRect(INPUT_SIZE,INPUT_SIZE,frame.width,frame.height);
+ for(const id of ['capture']){
   const style=$(id).style;
   for(const key of ['width','height','left','top'])style[key]=`${rect[key]}px`;
   style.right='auto';style.bottom='auto';
  }
- $('reticle').style.width=`${frame.width*.86}px`;
- $('reticle').style.height=`${frame.height*.8}px`;
+ $('reticle').style.width=`${rect.width*.86}px`;
+ $('reticle').style.height=`${rect.height*.8}px`;
  diagnostics.preview={sourceWidth:w,sourceHeight:h,displayWidth:Math.round(rect.width),displayHeight:Math.round(rect.height)};
 }
 function refreshPreview(){fitPreview();if(resultSize)draw(item,resultSize.w,resultSize.h);}

@@ -2,18 +2,22 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const elements=new Map();
-const ctx2d={clearRect(){},drawImage(){},scale(){},strokeRect(){}};
+const draws=[];const ctx2d={clearRect(){},drawImage(...args){draws.push(args)},scale(){},strokeRect(){}};
 function el(id){if(!elements.has(id))elements.set(id,{hidden:false,disabled:false,style:{},addEventListener(){},textContent:'',width:480,height:640,videoWidth:480,videoHeight:640,naturalWidth:480,naturalHeight:640,classList:{toggle(){}},setAttribute(){},getContext:()=>ctx2d,getBoundingClientRect:()=>({width:390,height:420})});return elements.get(id);}
-const scope=vm.createContext({document:{getElementById:el,body:{dataset:{},classList:{toggle(){}}},documentElement:{},addEventListener(){},hidden:false},window:{addEventListener(){}},localStorage:{getItem(){},setItem(){}},requestAnimationFrame:fn=>setImmediate(fn),performance,devicePixelRatio:1,URL,console});
+const scope=vm.createContext({document:{getElementById:el,body:{dataset:{},classList:{toggle(){}}},documentElement:{},addEventListener(){},hidden:false},window:{addEventListener(){}},localStorage:{getItem(){},setItem(){}},requestAnimationFrame:fn=>{if(fn.name!=="tick")setImmediate(fn)},performance,devicePixelRatio:1,URL,console});
 vm.runInContext(readFileSync('web/app.js','utf8'),scope);
-vm.runInContext(`config={confidence:.25,classes:[{de:'Papier',en:'Paper',bin:'paper'}]};manifest={mode:'trained',model:'yolo11s.pt',inputSize:640};source=$('video');mode='camera';phase='preview';globalThis.calls=0;model={device:'cpu',predict:async src=>{globalThis.calls++;if(globalThis.fail){globalThis.fail=false;throw Error('test error')}return {width:480,height:640,boxes:[{cls:0,conf:.9,x1:10,y1:10,x2:200,y2:300}]}}};render();`,scope);
+vm.runInContext(`config={confidence:.25,classes:[{de:'Papier',en:'Paper',bin:'paper'}]};manifest={mode:'trained',model:'yolo11s.pt',inputSize:640};source=$('video');mode='camera';phase='preview';startModelPreview();globalThis.calls=0;model={device:'cpu',predict:async src=>{if(src.width!==640||src.height!==640)throw Error('Incorrect model input');globalThis.calls++;if(globalThis.fail){globalThis.fail=false;throw Error('test error')}return {width:480,height:640,boxes:[{cls:0,conf:.9,x1:10,y1:10,x2:200,y2:300}]}}};render();`,scope);
 assert.equal(scope.calls,0);
+assert.equal(el("reticle").hidden,false);
+assert.equal(el("reticle").style.width,`${390*.86}px`);
+assert.equal(el("reticle").style.height,`${390*.8}px`);
+assert.deepEqual(draws.at(-1).slice(1),[0,80,480,480,0,0,640,640]);
 for(let n=1;n<=3;n++){
- const promise=el('classify').onclick();await el('classify').onclick();await promise;
- assert.equal(scope.calls,n,'Double click must not start a second inference');assert.equal(el('name').textContent,'Papier');
- assert.equal(el('continue').hidden,false);assert.equal(el('capture').hidden,false);
+ const beforeDraw=draws.length;const promise=el('classify').onclick();await el('classify').onclick();await promise;
+ assert.equal(draws.length,beforeDraw,'Classification must not redraw the input');assert.equal(scope.calls,n,'Double click must not start a second inference');assert.equal(el('name').textContent,'Papier');
+ assert.equal(el('continue').hidden,false);assert.equal(el('capture').hidden,false);assert.equal(el('reticle').hidden,true);
  assert.equal(el('video').hidden,false,'Live video must stay mounted behind the frozen capture');
- el('continue').onclick();assert.equal(el('capture').hidden,true);assert.equal(el('video').hidden,false);
+ el('continue').onclick();assert.equal(el('reticle').hidden,false);assert.equal(el('capture').hidden,false);assert.equal(el('video').hidden,false);
 }
 scope.fail=true;await el('classify').onclick();assert.equal(el('continue').hidden,false);assert.match(el('diagnostics').textContent,/test error/);
 el('continue').onclick();await el('classify').onclick();assert.equal(scope.calls,5);assert.equal(el('name').textContent,'Papier');
@@ -28,7 +32,7 @@ scope.document.querySelector=()=>({textContent:JSON.stringify({completed:2})});
 assert.equal(vm.runInContext(`(${predicate})(2)`,scope),true);
 assert.equal(vm.runInContext(`(${predicate})(3)`,scope),false);
 // Runtime output order, size, centrality and cross-class overlap must not override confidence.
-vm.runInContext(`source=$('video');mode='camera';phase='preview';config.classes.push({de:'Restmüll',en:'Residual waste',bin:'residual'});model.predict=async()=>({width:480,height:640,boxes:globalThis.testBoxes});`,scope);
+vm.runInContext(`source=$('video');mode='camera';phase='preview';startModelPreview();config.classes.push({de:'Restmüll',en:'Residual waste',bin:'residual'});model.predict=async()=>({width:480,height:640,boxes:globalThis.testBoxes});`,scope);
 for(const boxes of [
  [{cls:1,conf:.3,x1:0,y1:0,x2:480,y2:640},{cls:0,conf:.95,x1:5,y1:5,x2:40,y2:60}],
  [{cls:1,conf:.89,x1:10,y1:10,x2:200,y2:300},{cls:0,conf:.92,x1:10,y1:10,x2:200,y2:300}]
@@ -39,24 +43,24 @@ scope.testBoxes=[];await el('classify').onclick();assert.equal(el('name').textCo
 console.log('PASS: actual browser wait predicate, highest confidence regardless of area/position/overlap, empty detections');
 // A selected photo remains on the same element throughout the capture cycle.
 el('continue').onclick();
-vm.runInContext("source=$('photo');mode='photo';phase='preview';$('photo').hidden=false;render();",scope);
+vm.runInContext("source=$('photo');mode='photo';phase='preview';$('photo').hidden=false;startModelPreview();render();",scope);
 assert.equal(el('start').hidden,true);
 await el('classify').onclick();
-assert.equal(el('photo').hidden,false);assert.equal(el('capture').hidden,true);
-el('continue').onclick();assert.equal(el('photo').hidden,false);assert.equal(el('capture').hidden,true);
+assert.equal(el('photo').hidden,false);assert.equal(el('capture').hidden,false);
+el('continue').onclick();assert.equal(el('photo').hidden,false);assert.equal(el('capture').hidden,false);
 assert.equal(vm.runInContext('cpuOnly',scope),false);
 console.log('PASS: photo display continuity and GPU preference');
 
 const rect=vm.runInContext('previewRect(1080,1920,373,397)',scope);
-assert.equal(rect.width,373);assert.equal(rect.height,373*1920/1080);
-assert.equal(rect.left,0);assert.equal(rect.top,(397-rect.height)/2);
+assert.equal(rect.height,397);assert.equal(rect.width,1080*397/1920);
+assert.equal(rect.top,0);assert.equal(rect.left,(373-rect.width)/2);
 for(const [w,h,fw,fh] of [[1080,1920,373,397],[1920,1080,373,397],[640,640,373,397]]){
  const g=vm.runInContext(`previewRect(${w},${h},${fw},${fh})`,scope);
- assert(g.width>=fw-1e-9&&g.height>=fh-1e-9);
+ assert(g.width<=fw+1e-9&&g.height<=fh+1e-9);
  assert(Math.abs(g.left+g.width/2-fw/2)<1e-9);
  assert(Math.abs(g.top+g.height/2-fh/2)<1e-9);
 }
-console.log('PASS: centred cover geometry for portrait, landscape and square images');
+console.log('PASS: centred contain geometry for portrait, landscape and square images');
 
 // Loading starts during preview, gates CLASSIFY, and never invokes prediction.
 el('continue').onclick();

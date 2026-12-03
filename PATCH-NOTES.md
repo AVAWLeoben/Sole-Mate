@@ -1,0 +1,4 @@
+# Sole-Mate square model-input preview
+Extract over the repository root. Contains GUI files and updated test files only. No model, configuration, export or workflow changes. The GUI requests a 1920x1440 4:3 stream (actual resolution device-dependent), center-crops the largest square and renders it to a 640x640 canvas. The same canvas is frozen and passed to the existing YOLO loader; its usual numeric tensor conversion still applies. Uploads use the same path. Test details reports the source crop and capture dimensions. No caching of JSON fetches and revised asset query strings. Node VM tests passed; actual browser/phone tests not run here. Based on previously supplied patch archives, not a fresh checkout.
+
+Restores the original lime reticle as a separate DOM overlay, sized relative to the visible square model-input canvas. Visible only during ready preview; hidden during classification and results. The reticle is never drawn into the inference canvas.

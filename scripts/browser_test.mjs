@@ -84,6 +84,7 @@ try{
   assert(success,'Model did not complete browser inference within four minutes');
   assert.equal(d.mode,'trained');
   assert.equal(d.inputSize,640);
+  assert.equal(d.captureWidth,640);assert.equal(d.captureHeight,640);
   assert.equal(d.model,JSON.parse(readFileSync('site/models/manifest.json')).model);
   assert(Array.isArray(d.detections));
   for(const b of d.detections)assert([b.conf,b.x1,b.y1,b.x2,b.y2].every(Number.isFinite));
@@ -92,7 +93,7 @@ try{
   await new Promise(r=>setTimeout(r,500));
   assert.equal(JSON.parse(await live.locator('#diagnostics').textContent()).completed,first,'Unexpected automatic inference');
   await live.locator('#continue').click();
-  // A different portrait input also exercises letterboxing and stale-output failures.
+  // A portrait input also exercises square cropping and stale-output failures.
   const portrait=await live.evaluate(()=>{const c=document.createElement('canvas');c.width=720;c.height=1280;const g=c.getContext('2d');g.fillStyle='#f5e1be';g.fillRect(0,0,720,1280);g.fillStyle='#903b64';g.fillRect(20,380,670,300);return c.toDataURL().split(',')[1];});
   await live.locator('#image').setInputFiles({name:'portrait-test.png',mimeType:'image/png',buffer:Buffer.from(portrait,'base64')});
   await live.locator('#classify').click();
