@@ -27,14 +27,16 @@ from ultralytics import YOLO
 from classroom_input import classroom_input
 from ai_edge_litert.interpreter import Interpreter
 os.chdir(ROOT/'model-work');torch.set_num_threads(2)
-config=json.loads((ROOT/'web/config.json').read_text());prompts=[c['prompt'] for c in config['classes']]
+from model_config import generate_config, ordered_names
+config=json.loads((ROOT/'web/config.json').read_text())
 source=ROOT/os.environ['MODEL_PATH']
 checkpoint=source.name
 assert source.is_file(), f'Missing trained model: {source}'
 source_hash=hashlib.sha256(source.read_bytes()).hexdigest()
 model=YOLO(str(source))
 assert model.task=='detect', 'Expected a detection checkpoint'
-assert [model.names[k] for k in range(len(model.names))]==prompts, 'Checkpoint class order differs from config'
+prompts=ordered_names(model.names)
+generated_config=generate_config(config, prompts)
 architecture=Path(str(model.model.yaml.get('yaml_file',''))).stem or 'Custom YOLO detector'
 scale=str(model.model.yaml.get('scale',''))
 if scale and not architecture.endswith(scale): architecture+=' ('+scale+')'
@@ -93,9 +95,10 @@ assert metadata['task']=='detect'
 assert bool(metadata.get('end2end',False))==end2end, 'Export metadata lost end-to-end mode'
 assert metadata['imgsz']==[640,640]
 names=prompts
-assert [metadata['names'][str(k)] for k in range(len(names))]==names
+assert ordered_names(metadata['names'])==names, 'Export metadata class order differs from checkpoint'
 shutil.copyfile(file,out/'waste_640.tflite')
 manifest={'file':'waste_640.tflite','mode':'trained','pipeline':'classroom','inputSize':640,'model':checkpoint,'architecture':architecture,'end2end':end2end,'outputLayout':'xyxy-score-class' if end2end else 'xywh-class-scores','checkpointSha256':source_hash,'prompts':prompts,'sha256':hashlib.sha256(file.read_bytes()).hexdigest(),'build':os.environ.get('GITHUB_SHA','local')}
+(out.parent/'config.json').write_text(json.dumps(generated_config,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
 (out/'manifest.json').write_text(json.dumps(manifest,indent=2))
 (out/'validation.json').write_text(json.dumps({'checks':checks,'ops':ops,'input':inputs[0]['shape'].tolist(),'output':outputs[0]['shape'].tolist(),'mobileTested':False},indent=2))
 print(json.dumps(manifest,indent=2))

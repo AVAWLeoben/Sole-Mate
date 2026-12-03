@@ -11,7 +11,7 @@ The workflow publishes a preview if no `.pt` checkpoint is present. Camera/photo
 ## Enable footwear inference
 
 1. Place a trained Ultralytics YOLO **detection** checkpoint in `models/` (one checkpoint, or select `model_path` manually).
-2. Populate `web/config.json` with the exact checkpoint class names and order. The empty default is intentional. Example class object (illustrative only): `{"prompt":"sneaker","de":"Sneaker","en":"Sneaker"}`. Optional `destination` and `advice` objects have `de` and `en` strings; only add verified sorting guidance.
+2. No manual class list is required. CI reads `model.names` in numeric class-ID order and generates `build/config.json`, which is copied to `site/config.json`. Optional entries in `web/config.json` provide label translations and sorting guidance, matched by exact `prompt` rather than position. Missing labels default to the checkpoint name in both languages; unmatched entries are ignored. Only add verified sorting guidance. The committed configuration is never rewritten.
 3. Push. CI exports float32 TFLite at 640×640, checks numerical agreement, packages the site, and runs browser tests. The browser test checks forced CPU and automatic backend selection (which may fall back to CPU); it does not guarantee GPU availability on every device.
 
 ## Local development
