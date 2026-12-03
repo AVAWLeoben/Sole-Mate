@@ -1,9 +1,0 @@
-{
-  "filename": "yolo26_n_tflite.tflite",
-  "ultralytics_arguments": {
-    "format": "litert",
-    "imgsz": 640,
-    "batch": 1,
-    "device": "cpu"
-  }
-}

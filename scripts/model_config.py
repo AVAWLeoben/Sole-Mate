@@ -1,4 +1,4 @@
-"""Derive browser vocabulary from checkpoint class IDs, not GUI ordering."""
+"""Derive browser vocabulary from model class IDs, not GUI ordering."""
 
 
 def ordered_names(names):
@@ -15,11 +15,11 @@ def ordered_names(names):
             raise ValueError('Class IDs must be contiguous and start at zero')
         result = [by_id[i] for i in range(len(by_id))]
     else:
-        raise ValueError('Unsupported checkpoint class names')
+        raise ValueError('Unsupported model class names')
     if not result or any(not isinstance(n, str) or not n.strip() for n in result):
-        raise ValueError('Checkpoint must contain nonempty class names')
+        raise ValueError('Model must contain nonempty class names')
     if len(set(result)) != len(result):
-        raise ValueError('Checkpoint class names must be unique')
+        raise ValueError('Model class names must be unique')
     return result
 
 

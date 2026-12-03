@@ -41,7 +41,7 @@ let state='ready',status='',error='',item=null;const diagnostics={};
 Object.assign(words.de,{modelLoading:'Modell lädt …',retryModel:'Modell erneut laden',classify:'CLASSIFY',continue:'Weiter',processing:'Bild wird ausgewertet …',captureReady:'Schuh ausrichten und CLASSIFY drücken.',finished:'Auswertung abgeschlossen.',noItem:'Kein eindeutiger Schuh erkannt',inferError:'Auswertung fehlgeschlagen. Weiter drücken und erneut versuchen.'});
 Object.assign(words.en,{modelLoading:'Loading model …',retryModel:'Retry model loading',classify:'CLASSIFY',continue:'Continue',processing:'Classifying captured image …',captureReady:'Frame one shoe, then press CLASSIFY.',finished:'Analysis complete.',noItem:'No clear shoe detected',inferError:'Analysis failed. Press Continue and try again.'});
 // Build identification start
-const APP_BUILD={"version":"0.1.3","build":"source","builtAt":"Local source"};
+const APP_BUILD={"version":"0.1.4","build":"source","builtAt":"Local source"};
 function renderVersion(){
  const size=manifest?.inputSize;
  const modelInfo=size ? `${manifest.architecture || "YOLO detector"} · ${manifest.model} · ${size}×${size}${manifest.end2end ? " · End-to-end" : ""}` : (lang==='de'?'Modell noch nicht geladen':'Model not loaded yet');
@@ -141,7 +141,7 @@ async function ensureModel(){
   config=await json('./config.json');
   if(!config.classes.length)throw Error('NO_SHOE_MODEL');
   manifest=await json('./models/manifest.json');
-  if(manifest.pipeline!=='classroom'||manifest.mode!=='trained'||typeof manifest.model!=='string'||!manifest.model.endsWith('.pt'))throw Error('Expected the trained YOLO classroom-compatible export');
+  if(manifest.pipeline!=='native-litert'||manifest.mode!=='trained'||typeof manifest.model!=='string'||!manifest.model.endsWith('.tflite')||manifest.inputLayout!=='NCHW')throw Error('Expected native CV Waste Studio LiteRT export');
   if(manifest.inputSize!==INPUT_SIZE)throw Error('Expected 640 × 640 model input');
   if(JSON.stringify(manifest.prompts)!==JSON.stringify(config.classes.map(c=>c.prompt)))throw Error('Model vocabulary mismatch');
   Object.assign(diagnostics,{end2end:manifest.end2end,model:manifest.model,mode:manifest.mode,inputSize:manifest.inputSize,loaderVersion:'0.0.55',gpuVerification:'pending'});render();

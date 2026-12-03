@@ -107,5 +107,5 @@ try{
  }
  const path='site/models/validation.json',report=JSON.parse(readFileSync(path));
  report.browserTested=true;report.browser=reports;writeFileSync(path,JSON.stringify(report,null,2));
- console.log('PASS: rear camera, language, layout, YOLOv8n inference and CPU path.',reports);
+ console.log('PASS: rear camera, language, layout, native LiteRT inference and CPU path.',reports);
 }finally{await browser?.close();server.kill();}

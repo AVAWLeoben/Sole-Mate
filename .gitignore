@@ -15,3 +15,7 @@ combined_split_lists/
 /node_modules/
 __pycache__/
 /capture-*.png
+
+# Local model preparation (not deployed)
+/models/utilities/
+/models/*.pt

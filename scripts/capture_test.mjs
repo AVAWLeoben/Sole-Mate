@@ -9,7 +9,7 @@ try{
  for(const viewport of [{width:390,height:664},{width:375,height:548},{width:844,height:390}]){
  const page=await browser.newPage({viewport});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/config.json',route=>route.fulfill({json:{confidence:.25,classes:[{prompt:'Sneaker',de:'Sneaker',en:'Sneaker'}]}}));
- await page.route('**/models/manifest.json',route=>route.fulfill({json:{pipeline:'classroom',mode:'trained',model:'yolo11s.pt',file:'mock.tflite',inputSize:640,prompts:['Sneaker']}}));
+ await page.route('**/models/manifest.json',route=>route.fulfill({json:{pipeline:'native-litert',inputLayout:'NCHW',mode:'trained',model:'mock.tflite',file:'mock.tflite',inputSize:640,prompts:['Sneaker']}}));
  await page.route('**/mock.tflite',route=>route.fulfill({body:'mock'}));
  await page.route('https://esm.sh/**',route=>route.fulfill({contentType:'application/javascript',body:`export const YOLO={load:async()=>({device:'cpu',predict:async(src)=>{window.calls=(window.calls||0)+1;window.inputType=src.tagName;window.inputSize=[src.width,src.height];window.inputPixels=Array.from(src.getContext("2d").getImageData(0,0,1,1).data);window.inputIsPreview=src===document.getElementById("capture");await new Promise(r=>setTimeout(r,120));if(window.failNext){window.failNext=false;throw Error('Simulated failure')}return {width:src.width,height:src.height,boxes:[{cls:0,name:'Sneaker',conf:.9,x1:10,y1:10,x2:200,y2:300}]}},free(){}})};`}));
  await page.addInitScript(()=>{Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{const c=document.createElement('canvas');c.width=480;c.height=640;const g=c.getContext('2d');g.fillStyle='gray';g.fillRect(0,0,480,640);return c.captureStream(15);}}});});
